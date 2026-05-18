@@ -27,71 +27,100 @@ PORT = int(os.environ.get("PORT", "8080"))
 openai_client: OpenAI | None = None
 
 
+# ==========================================
+# ID ТОПИКОВ TELEGRAM
+# ==========================================
+# У тебя точно:
+# ZIZ | Общий чат = 5
+#
+# Если какой-то топик покажет неправильные правила,
+# зайди в этот топик и напиши /topic
+# бот покажет ID топика.
+TOPIC_TYPES = {
+    1: "проекты",
+    2: "проекты",
+    3: "встречи",
+    4: "договора",
+    5: "общий",
+    6: "созвоны",
+    7: "идеи",
+}
+
+
+# ==========================================
+# ПРАВИЛА ДЛЯ КАЖДОГО ТОПИКА
+# ==========================================
 RULES = {
     "проекты": """
-📁 ZIZ | Проекты: Правила
+📁 <b>ZIZ | Проекты — Правила</b>
 
-1. Каждый проект: отдельное обсуждение
-2. Указывай название проекта в начале
-3. Дедлайны и статусы обновляй регулярно
-4. Проблемы пиши сразу, не откладывай
-5. Оффтоп отправляй в Общий чат
+1. Каждый проект обсуждаем в отдельной ветке или сообщении
+2. В начале сообщения указываем название проекта
+3. По задачам пишем статус: todo, in progress, done
+4. Дедлайны указываем сразу
+5. Проблемы и блокеры пишем без задержки
+6. Оффтоп переносим в Общий чат
 """,
-    "идеи": """
-💡 ZIZ | Идеи и Предложения: Правила
 
-1. Любые идеи приветствуются
-2. Описывай идею чётко: что и зачем
-3. Критикуй конструктивно
-4. Голосуй за идеи реакциями 👍👎
+    "идеи": """
+💡 <b>ZIZ | Идеи и Предложения — Правила</b>
+
+1. Любую идею можно предлагать свободно
+2. Пиши коротко: проблема, решение, польза
+3. Критикуем идею, а не человека
+4. За хорошие идеи ставим реакции
 5. Принятые идеи переносим в Проекты
 """,
-    "созвоны": """
-📅 ZIZ | Созвоны и Онлайн встречи: Правила
 
-1. Анонс созвона минимум за 1 час
-2. Указывай тему, время и участников
-3. После созвона отправляй краткое резюме
-4. Записи встреч тоже сюда
+    "созвоны": """
+📅 <b>ZIZ | Созвоны и Онлайн встречи — Правила</b>
+
+1. Созвон анонсируем заранее
+2. Указываем тему, время и участников
+3. Ссылку на встречу отправляем сюда
+4. После созвона пишем краткие итоги
 5. Если опаздываешь, предупреди заранее
 """,
-    "общий": """
-💬 ZIZ | Общий чат: Правила
 
-1. Для всей команды ZIZ
-2. Уважение к каждому
-3. Рабочие темы в приоритете
-4. Без спама и рекламы
+    "общий": """
+💬 <b>ZIZ | Общий чат — Правила</b>
+
+1. Общаемся уважительно
+2. Рабочие вопросы пишем понятно и по делу
+3. Без спама, рекламы и лишнего флуда
+4. Срочные вопросы отмечаем отдельно
 5. Личные вопросы лучше писать в личку
 """,
+
     "договора": """
-📝 ZIZ | Договора и Сертификаты: Правила
+📝 <b>ZIZ | Договора и Сертификаты — Правила</b>
 
-1. Только официальные документы
-2. Указывай тип документа, дату и стороны
-3. Сертификаты команды тоже сюда 🎓
-4. С конфиденциальными данными аккуратно
-5. Вопросы по документам писать сюда
+1. Сюда отправляем только документы
+2. Указываем название, дату и ответственного
+3. Конфиденциальные данные не публикуем без необходимости
+4. Финальные версии подписываем понятно
+5. Вопросы по документам пишем в этом топике
 """,
+
     "встречи": """
-🔵 ZIZ | Встречи: Правила
+🔵 <b>ZIZ | Встречи — Правила</b>
 
-1. Расписание встреч команды
-2. Указывай место, время и повестку
-3. Подтверждение участия обязательно
-4. Итоги встречи публикуй здесь
-5. О переносе предупреждай заранее
-""",
+1. Указываем дату, время и место встречи
+2. Пишем повестку заранее
+3. Участники подтверждают участие
+4. После встречи отправляем итоги
+5. О переносе предупреждаем заранее
+"""
 }
 
 
 WELCOME_MESSAGES = {
-    "проекты": "📁 Добро пожаловать в ZIZ | Проекты!\nНапиши /rules для правил.",
-    "идеи": "💡 Добро пожаловать в ZIZ | Идеи и Предложения!\nНапиши /rules для правил.",
-    "созвоны": "📅 Добро пожаловать в ZIZ | Созвоны и Онлайн встречи!\nНапиши /rules для правил.",
-    "общий": "💬 Добро пожаловать в ZIZ | Общий чат!\nНапиши /rules для правил.",
-    "договора": "📝 Добро пожаловать в ZIZ | Договора и Сертификаты!\nНапиши /rules для правил.",
-    "встречи": "🔵 Добро пожаловать в ZIZ | Встречи!\nНапиши /rules для правил.",
+    "проекты": "📁 Добро пожаловать в <b>ZIZ | Проекты</b>!\nНапиши /rules для правил.",
+    "идеи": "💡 Добро пожаловать в <b>ZIZ | Идеи и Предложения</b>!\nНапиши /rules для правил.",
+    "созвоны": "📅 Добро пожаловать в <b>ZIZ | Созвоны и Онлайн встречи</b>!\nНапиши /rules для правил.",
+    "общий": "💬 Добро пожаловать в <b>ZIZ | Общий чат</b>!\nНапиши /rules для правил.",
+    "договора": "📝 Добро пожаловать в <b>ZIZ | Договора и Сертификаты</b>!\nНапиши /rules для правил.",
+    "встречи": "🔵 Добро пожаловать в <b>ZIZ | Встречи</b>!\nНапиши /rules для правил.",
 }
 
 
@@ -114,7 +143,7 @@ def get_openai_client() -> OpenAI:
     return openai_client
 
 
-def get_chat_type(title: str) -> str | None:
+def get_chat_type_by_title(title: str | None) -> str | None:
     text = (title or "").lower()
 
     if "проект" in text:
@@ -134,6 +163,29 @@ def get_chat_type(title: str) -> str | None:
 
     if "встреч" in text:
         return "встречи"
+
+    return None
+
+
+def get_chat_type_from_update(update: Update) -> str | None:
+    message = update.message
+    chat = update.effective_chat
+
+    if not message:
+        return None
+
+    thread_id = message.message_thread_id
+
+    if thread_id in TOPIC_TYPES:
+        return TOPIC_TYPES[thread_id]
+
+    by_title = get_chat_type_by_title(chat.title if chat else None)
+
+    if by_title:
+        return by_title
+
+    if chat and chat.type in (Chat.GROUP, Chat.SUPERGROUP) and thread_id is None:
+        return "проекты"
 
     return None
 
@@ -191,35 +243,63 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     if chat and chat.type in (Chat.GROUP, Chat.SUPERGROUP):
-        chat_type = get_chat_type(chat.title or "")
+        chat_type = get_chat_type_from_update(update)
+
         text = WELCOME_MESSAGES.get(
             chat_type,
-            "👋 ZIZ Bot активирован!\nНапиши /rules для правил.",
-        )
-    else:
-        text = (
-            "👋 Привет! Я ZIZ Manager Bot\n\n"
-            "Что умею:\n"
-            "🎤 Голосовые в текст автоматически\n"
-            "📋 /rules: правила чата\n"
-            "💬 /chats: список топиков\n"
-            "❓ /help: помощь"
+            "👋 <b>ZIZ Bot</b> активирован!\nНапиши /rules для правил.",
         )
 
-    await message.reply_text(text)
+    else:
+        text = (
+            "👋 Привет! Я <b>ZIZ Manager Bot</b>\n\n"
+            "Что умею:\n"
+            "🎤 Голосовые в текст автоматически\n"
+            "📋 /rules — правила чата или топика\n"
+            "💬 /chats — список топиков\n"
+            "🧩 /topic — узнать ID текущего топика\n"
+            "❓ /help — помощь"
+        )
+
+    await message.reply_text(text, parse_mode=ParseMode.HTML)
 
 
 async def rules(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    chat = update.effective_chat
     message = update.message
 
     if not message:
         return
 
-    chat_type = get_chat_type(chat.title if chat else "")
-    text = RULES.get(chat_type, "ℹ️ Правила не настроены. Свяжись с администратором.")
+    chat_type = get_chat_type_from_update(update)
 
-    await message.reply_text(text)
+    if chat_type and chat_type in RULES:
+        await message.reply_text(RULES[chat_type], parse_mode=ParseMode.HTML)
+        return
+
+    thread_id = message.message_thread_id
+
+    await message.reply_text(
+        "ℹ️ Правила не настроены для этого топика.\n\n"
+        f"ID этого топика: <code>{thread_id}</code>\n\n"
+        "Напиши этот ID в TOPIC_TYPES в main.py.",
+        parse_mode=ParseMode.HTML,
+    )
+
+
+async def topic(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    message = update.message
+
+    if not message:
+        return
+
+    thread_id = message.message_thread_id
+    chat_type = get_chat_type_from_update(update)
+
+    await message.reply_text(
+        f"🧩 ID этого топика: <code>{thread_id}</code>\n"
+        f"Тип по коду: <b>{html.escape(chat_type or 'не найден')}</b>",
+        parse_mode=ParseMode.HTML,
+    )
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -229,12 +309,14 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         return
 
     await message.reply_text(
-        "ZIZ Bot: Команды\n\n"
-        "/start: приветствие\n"
-        "/rules: правила этого топика\n"
-        "/chats: все топики ZIZ\n"
-        "/help: список команд\n\n"
-        "🎤 Отправь голосовое сообщение, и я верну текст."
+        "<b>ZIZ Bot — Команды</b>\n\n"
+        "/start — приветствие\n"
+        "/rules — правила этого топика\n"
+        "/chats — все топики ZIZ\n"
+        "/topic — узнать ID текущего топика\n"
+        "/help — список команд\n\n"
+        "🎤 Отправь голосовое сообщение, и я верну текст.",
+        parse_mode=ParseMode.HTML,
     )
 
 
@@ -245,13 +327,14 @@ async def chats(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     await message.reply_text(
-        "Топики ZIZ INC:\n\n"
+        "<b>Топики ZIZ INC</b>\n\n"
         "📁 ZIZ | Проекты\n"
         "💡 ZIZ | Идеи и Предложения\n"
         "📅 ZIZ | Созвоны и Онлайн встречи\n"
         "💬 ZIZ | Общий чат\n"
         "📝 ZIZ | Договора и Сертификаты\n"
-        "🔵 ZIZ | Встречи"
+        "🔵 ZIZ | Встречи",
+        parse_mode=ParseMode.HTML,
     )
 
 
@@ -277,14 +360,15 @@ async def welcome_new_member(update: Update, context: ContextTypes.DEFAULT_TYPE)
 def main() -> None:
     token = get_required_env("BOT_TOKEN", BOT_TOKEN)
 
-    application = Application.builder().token(token).build()
+    app = Application.builder().token(token).build()
 
-    application.add_handler(CommandHandler("start", start))
-    application.add_handler(CommandHandler("rules", rules))
-    application.add_handler(CommandHandler("help", help_command))
-    application.add_handler(CommandHandler("chats", chats))
-    application.add_handler(MessageHandler(filters.VOICE, handle_voice))
-    application.add_handler(
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("rules", rules))
+    app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(CommandHandler("chats", chats))
+    app.add_handler(CommandHandler("topic", topic))
+    app.add_handler(MessageHandler(filters.VOICE, handle_voice))
+    app.add_handler(
         MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, welcome_new_member)
     )
 
@@ -294,7 +378,7 @@ def main() -> None:
 
         logger.info("Starting webhook on 0.0.0.0:%s", PORT)
 
-        application.run_webhook(
+        app.run_webhook(
             listen="0.0.0.0",
             port=PORT,
             url_path=webhook_path,
@@ -303,7 +387,7 @@ def main() -> None:
         )
     else:
         logger.info("Starting polling")
-        application.run_polling(drop_pending_updates=True)
+        app.run_polling(drop_pending_updates=True)
 
 
 if __name__ == "__main__":

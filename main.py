@@ -1,17 +1,22 @@
 import os
 import logging
+import tempfile
 from telegram import Update, Chat
 from telegram.ext import (
     Application, CommandHandler, MessageHandler,
     filters, ContextTypes
 )
+from openai import OpenAI
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 WEBHOOK_URL = os.environ.get("WEBHOOK_URL", "")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 PORT = int(os.environ.get("PORT", 8080))
+
+openai_client = OpenAI(api_key=OPENAI_API_KEY)
 
 # ==========================================
 # ПРАВИЛА ДЛЯ КАЖДОГО ТОПИКА
@@ -86,12 +91,53 @@ def get_chat_type(title: str) -> str:
     t = (title or "").lower()
     if "проект" in t: return "проекты"
     if "иде" in t: return "идеи"
-    if "созвон" in t or "встреч" in t and "онлайн" in t: return "созвоны"
+    if "созвон" in t: return "созвоны"
     if "общий" in t: return "общий"
     if "договор" in t or "сертификат" in t: return "договора"
     if "встреч" in t: return "встречи"
     return None
 
+# ==========================================
+# ГОЛОСОВЫЕ → ТЕКСТ
+# ==========================================
+async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    message = update.message
+    if not message or not message.voice:
+        return
+
+    await message.reply_text("🎤 Распознаю голосовое сообщение...")
+
+    try:
+        voice_file = await context.bot.get_file(message.voice.file_id)
+
+        with tempfile.NamedTemporaryFile(suffix=".ogg", delete=False) as tmp:
+            tmp_path = tmp.name
+
+        await voice_file.download_to_drive(tmp_path)
+
+        with open(tmp_path, "rb") as audio_file:
+            transcript = openai_client.audio.transcriptions.create(
+                model="whisper-1",
+                file=audio_file,
+                language="ru"
+            )
+
+        text = transcript.text
+        os.unlink(tmp_path)
+
+        sender = message.from_user.first_name or "Участник"
+        await message.reply_text(
+            f"📝 *Расшифровка от {sender}:*\n\n{text}",
+            parse_mode="Markdown"
+        )
+
+    except Exception as e:
+        logger.error(f"Voice error: {e}")
+        await message.reply_text("❌ Не удалось распознать. Попробуй ещё раз.")
+
+# ==========================================
+# КОМАНДЫ
+# ==========================================
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat = update.effective_chat
     if chat.type in [Chat.GROUP, Chat.SUPERGROUP]:
@@ -100,10 +146,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         msg = (
             "👋 Привет! Я *ZIZ Manager Bot*\n\n"
-            "Команды:\n"
-            "/rules — правила чата\n"
-            "/chats — список топиков\n"
-            "/help — помощь"
+            "Что умею:\n"
+            "🎤 Голосовые → текст (автоматически)\n"
+            "📋 /rules — правила чата\n"
+            "💬 /chats — список топиков\n"
+            "❓ /help — помощь"
         )
     await update.message.reply_text(msg, parse_mode="Markdown")
 
@@ -119,7 +166,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/start — приветствие\n"
         "/rules — правила этого топика\n"
         "/chats — все топики ZIZ\n"
-        "/help — список команд",
+        "/help — список команд\n\n"
+        "🎤 Отправь голосовое — получишь текст!",
         parse_mode="Markdown"
     )
 
@@ -146,12 +194,17 @@ async def welcome_new_member(update: Update, context: ContextTypes.DEFAULT_TYPE)
             parse_mode="Markdown"
         )
 
+# ==========================================
+# ЗАПУСК
+# ==========================================
 def main():
     app = Application.builder().token(BOT_TOKEN).build()
+
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("rules", rules))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("chats", chats))
+    app.add_handler(MessageHandler(filters.VOICE, handle_voice))
     app.add_handler(MessageHandler(
         filters.StatusUpdate.NEW_CHAT_MEMBERS,
         welcome_new_member
